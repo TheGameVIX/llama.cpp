@@ -279,6 +279,18 @@ static void moss_write_exact(std::ofstream & out, const T * data, size_t count, 
 }
 
 static std::string moss_shell_quote(const std::string & value) {
+#ifdef _WIN32
+    std::string out = "\"";
+    for (char c : value) {
+        if (c == '"') {
+            out += "\\\"";
+        } else {
+            out += c;
+        }
+    }
+    out += "\"";
+    return out;
+#else
     std::string out = "'";
     for (char c : value) {
         if (c == '\'') {
@@ -289,6 +301,7 @@ static std::string moss_shell_quote(const std::string & value) {
     }
     out += "'";
     return out;
+#endif
 }
 
 static bool parse_meta_i64(const llama_model * model, const char * key, int64_t & out) {
@@ -969,7 +982,11 @@ static int moss_run_audio_decoder_helper(
     }
 
     LOG("running audio decoder helper: %s\n", cmd.str().c_str());
+#ifdef _WIN32
+    return std::system(("cmd /S /C \"\"" + cmd.str() + "\"").c_str());
+#else
     return std::system(cmd.str().c_str());
+#endif
 }
 
 static bool moss_decode_parity(
